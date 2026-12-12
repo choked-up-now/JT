@@ -1,4 +1,4 @@
-# Copyright (C) 2026 choked-up-now
+﻿# Copyright (C) 2026 choked-up-now
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # 强制设置控制台编码为 UTF-8
@@ -253,51 +253,63 @@ try {
             }
         }
 
+        if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) {
+            throw "找不到 curl.exe（Windows 10 1803+ 自带）"
+        }
+
         $filesToUpload = @()
         if (Test-Path $exePath) { $filesToUpload += $exePath }
         if (Test-Path $linuxTarPath) { $filesToUpload += $linuxTarPath }
 
+        $uploadFailures = 0
         foreach ($file in $filesToUpload) {
             $fileName = Split-Path $file -Leaf
+            $cfg = $null
             Write-Host "[信息/Info] 获取 $fileName 上传地址..." -ForegroundColor Yellow
             $uploadUrlApi = "${apiBase}/repos/${repoOwner}/${repoName}/releases/${tag}/upload_url?file_name=${fileName}"
-            
-            try {
-                $uploadMeta = Invoke-RestMethod -Uri $uploadUrlApi -Method Get -Headers $headers -ErrorAction Stop
-                $signedUrl = $uploadMeta.url
-                $uploadHeaders = @{}
-                $uploadMeta.headers.PSObject.Properties | ForEach-Object { $uploadHeaders[$_.Name] = $_.Value }
 
-                Write-Host "[信息/Info] 上传 $fileName ..." -ForegroundColor Yellow
-                
-                $client = [System.Net.Http.HttpClient]::new()
-                
-                foreach ($key in $uploadHeaders.Keys) {
-                    if ($key -eq "Content-Type") { continue }
-                    $client.DefaultRequestHeaders.Add($key, $uploadHeaders[$key])
+            try {
+                $metaResp = Invoke-WebRequest -Uri $uploadUrlApi -Method Get -Headers $headers -UseBasicParsing -ErrorAction Stop
+                $uploadMeta = $metaResp.Content | ConvertFrom-Json
+                if ([string]::IsNullOrEmpty($uploadMeta.url) -or $null -eq $uploadMeta.headers) {
+                    throw "获取上传地址失败，服务器返回: $($metaResp.Content)"
                 }
 
-                $fileStream = [System.IO.File]::OpenRead((Resolve-Path $file))
-                $streamContent = [System.Net.Http.StreamContent]::new($fileStream)
-                $contentType = if ($uploadHeaders["Content-Type"]) { $uploadHeaders["Content-Type"] } else { "application/octet-stream" }
-                $streamContent.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse($contentType)
+                # curl -K 把反斜杠当转义符，路径必须转正斜杠；
+                # 禁用 Expect: 100-continue，避免大文件只拿到中间码 100。
+                $guid = [guid]::NewGuid().ToString('N')
+                $cfg = Join-Path $env:TEMP ('jituan_upload_' + $guid + '.conf')
+                ('url = "' + $uploadMeta.url + '"') | Set-Content -Path $cfg -Encoding ASCII
+                'request = "PUT"' | Add-Content -Path $cfg -Encoding ASCII
+                $uploadPath = (Resolve-Path $file).Path -replace '\\', '/'
+                ('upload-file = "' + $uploadPath + '"') | Add-Content -Path $cfg -Encoding ASCII
+                'header = "Expect:"' | Add-Content -Path $cfg -Encoding ASCII
+                foreach ($p in $uploadMeta.headers.PSObject.Properties) {
+                    ('header = "' + $p.Name + ': ' + $p.Value + '"') | Add-Content -Path $cfg -Encoding ASCII
+                }
 
-                $result = $client.PutAsync($signedUrl, $streamContent).Result
-                $resultJson = $result.Content.ReadAsStringAsync().Result
-
-                if ($result.IsSuccessStatusCode) {
-                    Write-Host "[成功/Success] $fileName 上传成功" -ForegroundColor Green
+                Write-Host "[信息/Info] 上传 $fileName ..." -ForegroundColor Yellow
+                $curlOut = & curl.exe -sS --max-time 900 -o NUL -w 'HTTP=%{http_code} UP=%{size_upload} T=%{time_total}' -K $cfg 2>&1
+                $curlText = ($curlOut | ForEach-Object { $_.ToString() }) -join "`n"
+                $m = [regex]::Match($curlText, 'HTTP=(\d+)')
+                $code = if ($m.Success) { $m.Groups[1].Value } else { '000' }
+                if ($code -in @('200', '201', '204')) {
+                    Write-Host "[成功/Success] $fileName 上传成功 ($($curlText.Trim()))" -ForegroundColor Green
                 } else {
-                    Write-Host "[错误/Error] $fileName 上传失败 ($($result.StatusCode)): $resultJson" -ForegroundColor Red
+                    Write-Host "[错误/Error] $fileName 上传失败 (HTTP $code): $curlText" -ForegroundColor Red
+                    $uploadFailures++
                 }
             } catch {
                 Write-Host "[错误/Error] $fileName 上传异常: $($_.Exception.Message)" -ForegroundColor Red
+                $uploadFailures++
             } finally {
-                if ($fileStream) { $fileStream.Dispose() }
-                if ($client) { $client.Dispose() }
+                if ($cfg -and (Test-Path $cfg)) { Remove-Item $cfg -Force }
             }
         }
 
+        if ($uploadFailures -gt 0) {
+            throw "有 $uploadFailures 个资产上传失败，Release 尚未完整。"
+        }
         Write-Host "=========================================" -ForegroundColor Cyan
         Write-Host "🎉 发版流程圆满结束！" -ForegroundColor Cyan
         Write-Host "（macOS 版本稍后由 GitHub Actions 自动补全并推送到该 Release）" -ForegroundColor Magenta
