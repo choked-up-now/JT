@@ -261,15 +261,16 @@ impl eframe::App for JituanApp {
                                     let mut to_remove_mirror = None;
                                     let mut to_add_mirror = false;
                                     let mirror_count = m.mirrors.len();
-                                    for j in 0..mirror_count {
+                                    for (j, item) in
+                                        m.mirrors.iter_mut().enumerate().take(mirror_count)
+                                    {
                                         ui.horizontal(|ui| {
                                             ui.add_sized(
-                                            [450.0, 20.0],
-                                            egui::TextEdit::singleline(&mut m.mirrors[j])
-                                                .hint_text(
+                                                [450.0, 20.0],
+                                                egui::TextEdit::singleline(item).hint_text(
                                                     "例: https://ghproxy.net/https://github.com/*",
                                                 ),
-                                        );
+                                            );
                                             if ui.button("+").clicked() {
                                                 to_add_mirror = true;
                                             }
