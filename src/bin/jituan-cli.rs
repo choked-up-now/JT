@@ -92,28 +92,28 @@ fn main() -> anyhow::Result<()> {
             break;
         }
 
-        if let Ok(content) = std::fs::read_to_string(&meta_path) {
-            if let Ok(json) = serde_json::from_str::<serde_json::Value>(&content) {
-                let downloaded = json
-                    .get("downloaded_bytes")
-                    .and_then(|v| v.as_u64())
-                    .unwrap_or(0);
-                let total = json.get("total_size").and_then(|v| v.as_u64()).unwrap_or(1);
+        if let Ok(content) = std::fs::read_to_string(&meta_path)
+            && let Ok(json) = serde_json::from_str::<serde_json::Value>(&content)
+        {
+            let downloaded = json
+                .get("downloaded_bytes")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
+            let total = json.get("total_size").and_then(|v| v.as_u64()).unwrap_or(1);
 
-                if downloaded != last_size {
-                    last_size = downloaded;
-                    let pct = (downloaded as f64 / total as f64 * 100.0) as i32;
-                    if pct > last_pct {
-                        print!(
-                            "\r进度: {}% ({:.2}/{:.2} MB)",
-                            pct,
-                            downloaded as f64 / 1024.0 / 1024.0,
-                            total as f64 / 1024.0 / 1024.0
-                        );
-                        use std::io::Write;
-                        std::io::stdout().flush().unwrap();
-                        last_pct = pct;
-                    }
+            if downloaded != last_size {
+                last_size = downloaded;
+                let pct = (downloaded as f64 / total as f64 * 100.0) as i32;
+                if pct > last_pct {
+                    print!(
+                        "\r进度: {}% ({:.2}/{:.2} MB)",
+                        pct,
+                        downloaded as f64 / 1024.0 / 1024.0,
+                        total as f64 / 1024.0 / 1024.0
+                    );
+                    use std::io::Write;
+                    std::io::stdout().flush().unwrap();
+                    last_pct = pct;
                 }
             }
         }

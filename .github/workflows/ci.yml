@@ -53,6 +53,9 @@ jobs:
       - name: Clippy (http-lite)
         run: cargo clippy --features http-lite --lib -- -D warnings
 
+      - name: Clippy (bins, full)
+        run: cargo clippy --bins --features full -- -D warnings
+
       - name: Check (core binary)
         run: cargo check --bin jituan
 

@@ -116,7 +116,7 @@ impl eframe::App for JituanApp {
 
         let repaint_needed = snapshot
             .as_ref()
-            .map_or(false, |t| t.state == TaskUiState::Running);
+            .is_some_and(|t| t.state == TaskUiState::Running);
 
         if !self.has_checked_update && !restarting && fatal.is_none() {
             self.has_checked_update = true;
@@ -138,7 +138,7 @@ impl eframe::App for JituanApp {
         // ================== 设置窗口 ==================
         if self.is_settings_open && !restarting && fatal.is_none() {
             let mut open = true;
-            egui::Window::new(format!("{}", self.i18n.t("btn.settings")))
+            egui::Window::new(self.i18n.t("btn.settings").to_string())
                 .open(&mut open)
                 .resizable(false)
                 .collapsible(false)
@@ -205,17 +205,16 @@ impl eframe::App for JituanApp {
                         Some(p) => format!("当前字体: {}", p),
                         None => "当前使用系统默认字体".to_string(),
                     });
-                    if ui.button("选择自定义字体 (TTF/TTC)").clicked() {
-                        if let Some(path) = rfd::FileDialog::new()
+                    if ui.button("选择自定义字体 (TTF/TTC)").clicked()
+                        && let Some(path) = rfd::FileDialog::new()
                             .add_filter("Font", &["ttf", "ttc", "otf"])
                             .pick_file()
-                        {
-                            self.custom_font_path = Some(path.to_string_lossy().to_string());
-                            let app_settings = settings::AppSettings {
-                                custom_font_path: self.custom_font_path.clone(),
-                            };
-                            let _ = settings::save_settings(&app_settings);
-                        }
+                    {
+                        self.custom_font_path = Some(path.to_string_lossy().to_string());
+                        let app_settings = settings::AppSettings {
+                            custom_font_path: self.custom_font_path.clone(),
+                        };
+                        let _ = settings::save_settings(&app_settings);
                     }
                     ui.add_space(10.0);
                 });
@@ -303,12 +302,11 @@ impl eframe::App for JituanApp {
                             });
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.button("保存并生效").clicked() {
-                                if let Ok(json) = serde_json::to_string_pretty(&self.ui_mirrors) {
-                                    if mirror::save_mirrors(&json).is_ok() {
-                                        self.is_editing_mirrors = false;
-                                    }
-                                }
+                            if ui.button("保存并生效").clicked()
+                                && let Ok(json) = serde_json::to_string_pretty(&self.ui_mirrors)
+                                && mirror::save_mirrors(&json).is_ok()
+                            {
+                                self.is_editing_mirrors = false;
                             }
                         });
                     });
@@ -324,14 +322,14 @@ impl eframe::App for JituanApp {
 
             ui.horizontal(|ui| {
                 ui.heading(
-                    egui::RichText::new(format!("{}", self.i18n.t("app.title")))
+                    egui::RichText::new(self.i18n.t("app.title").to_string())
                         .size(24.0)
                         .strong(),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
                         .add(
-                            egui::Button::new(format!("{}", self.i18n.t("btn.settings")))
+                            egui::Button::new(self.i18n.t("btn.settings").to_string())
                                 .min_size(egui::vec2(80.0, 28.0)),
                         )
                         .clicked()
@@ -383,7 +381,7 @@ impl eframe::App for JituanApp {
                     .fill(egui::Color32::from_rgb(60, 20, 20))
                     .inner_margin(egui::Margin::same(10.0))
                     .show(ui, |ui| {
-                        ui.colored_label(egui::Color32::RED, format!("{}", err));
+                        ui.colored_label(egui::Color32::RED, err.to_string());
                     });
                 ui.add_space(10.0);
             }
@@ -439,10 +437,10 @@ impl eframe::App for JituanApp {
                                     .hint_text("HTTP / Magnet / FTP"),
                             );
                             ui.end_row();
-                            if url_res.changed() {
-                                if let Some(filename) = task::extract_filename_from_url(&self.url) {
-                                    self.file_name = filename;
-                                }
+                            if url_res.changed()
+                                && let Some(filename) = task::extract_filename_from_url(&self.url)
+                            {
+                                self.file_name = filename;
                             }
 
                             ui.label(self.i18n.t("label.save_to"));
@@ -490,7 +488,7 @@ impl eframe::App for JituanApp {
 
             let is_running = snapshot
                 .as_ref()
-                .map_or(false, |t| t.state == TaskUiState::Running);
+                .is_some_and(|t| t.state == TaskUiState::Running);
 
             ui.horizontal(|ui| {
                 let total_width = 260.0;
@@ -795,23 +793,23 @@ fn main() -> eframe::Result<()> {
             let app_settings = settings::load_settings();
             let mut loaded = false;
 
-            if let Some(custom_path) = app_settings.custom_font_path {
-                if let Ok(font_data) = std::fs::read(&custom_path) {
-                    fonts
-                        .font_data
-                        .insert("custom".to_owned(), egui::FontData::from_owned(font_data));
-                    fonts
-                        .families
-                        .get_mut(&egui::FontFamily::Proportional)
-                        .unwrap()
-                        .insert(0, "custom".to_owned());
-                    fonts
-                        .families
-                        .get_mut(&egui::FontFamily::Monospace)
-                        .unwrap()
-                        .insert(0, "custom".to_owned());
-                    loaded = true;
-                }
+            if let Some(custom_path) = app_settings.custom_font_path
+                && let Ok(font_data) = std::fs::read(&custom_path)
+            {
+                fonts
+                    .font_data
+                    .insert("custom".to_owned(), egui::FontData::from_owned(font_data));
+                fonts
+                    .families
+                    .get_mut(&egui::FontFamily::Proportional)
+                    .unwrap()
+                    .insert(0, "custom".to_owned());
+                fonts
+                    .families
+                    .get_mut(&egui::FontFamily::Monospace)
+                    .unwrap()
+                    .insert(0, "custom".to_owned());
+                loaded = true;
             }
 
             if !loaded {

@@ -67,24 +67,22 @@ async fn main() -> Result<()> {
 async fn run() -> Result<()> {
     let no_gui = std::env::args().any(|a| a == "--no-gui");
 
-    if let Some(addr) = read_endpoint_file() {
-        if TcpStream::connect(addr).await.is_ok() {
-            if !no_gui {
-                let _ = launch_gui_plugin();
-            }
-            return Ok(());
+    if let Some(addr) = read_endpoint_file()
+        && TcpStream::connect(addr).await.is_ok()
+    {
+        if !no_gui {
+            let _ = launch_gui_plugin();
         }
+        return Ok(());
     }
 
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let addr = listener.local_addr()?;
     write_endpoint_file(addr)?;
 
-    if !no_gui {
-        if let Err(e) = launch_gui_plugin() {
-            cleanup_endpoint_file();
-            return Err(e);
-        }
+    if !no_gui && let Err(e) = launch_gui_plugin() {
+        cleanup_endpoint_file();
+        return Err(e);
     }
 
     let (event_tx, _) = broadcast::channel::<Event>(256);
@@ -218,22 +216,18 @@ async fn handle_connection(
         }
     });
 
-    loop {
-        match read_command(&mut reader).await {
-            Ok(Some(cmd)) => {
-                if matches!(cmd, Command::Shutdown) {
-                    shutdown_requested.store(true, Ordering::SeqCst);
-                    writer.abort();
-                    break;
-                }
-                if let Err(e) = dispatch(cmd, &manager, &event_tx).await {
-                    let _ = event_tx.send(Event::Fatal {
-                        error: e.to_string(),
-                    });
-                }
-            }
-            // Ok(None) 仅表示 EOF；读错误与非法 JSON 同样断开连接。
-            Ok(None) | Err(_) => break,
+    // while let 在 Ok(None) / Err(_) 时自然退出：Ok(None) 仅表示 EOF，
+    // 读错误与非法 JSON 同样断开连接。
+    while let Ok(Some(cmd)) = read_command(&mut reader).await {
+        if matches!(cmd, Command::Shutdown) {
+            shutdown_requested.store(true, Ordering::SeqCst);
+            writer.abort();
+            break;
+        }
+        if let Err(e) = dispatch(cmd, &manager, &event_tx).await {
+            let _ = event_tx.send(Event::Fatal {
+                error: e.to_string(),
+            });
         }
     }
 

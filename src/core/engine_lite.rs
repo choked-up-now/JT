@@ -82,6 +82,8 @@ mod tests {
         Ok,
         AlwaysFail,
         Truncate,
+        /// 头部与正文一次性写入，模拟真实服务器把两者放在同一个 TCP 包里。
+        Coalesced,
     }
 
     struct TempDir(std::path::PathBuf);
@@ -110,8 +112,8 @@ mod tests {
     }
 
     /// 极简 HTTP/1.1 服务器。
-    /// 注意：http_client::request 用 BufReader 读响应头后 into_inner() 会丢弃缓冲，
-    /// 因此头部与 body 必须分两次写入并留出间隔，body 才能留在底层 socket 里被读到。
+    /// http_client::request 直接返回 BufReader，头部之后的剩余正文保留在缓冲区里。
+    /// Mode::Ok / Truncate 分两次写入留间隔；Mode::Coalesced 一次性写入，两条路径都保留。
     async fn spawn_server(mode: Mode) -> (String, tokio::task::JoinHandle<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -136,13 +138,23 @@ mod tests {
                     }
                 }
                 let head = match mode {
-                    Mode::Ok | Mode::Truncate => {
+                    Mode::Ok | Mode::Truncate | Mode::Coalesced => {
                         "HTTP/1.1 206 Partial Content\r\nContent-Length: 8\r\nConnection: close\r\n\r\n"
                     }
                     Mode::AlwaysFail => {
                         "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                     }
                 };
+                if matches!(mode, Mode::Coalesced) {
+                    // 头部与正文一次性写入，模拟真实服务器把两者放在同一个 TCP 包里。
+                    let mut payload = head.as_bytes().to_vec();
+                    payload.extend_from_slice(&[1u8; 8]);
+                    if sock.write_all(&payload).await.is_err() {
+                        continue;
+                    }
+                    let _ = sock.flush().await;
+                    continue;
+                }
                 if sock.write_all(head.as_bytes()).await.is_err() {
                     continue;
                 }
@@ -158,6 +170,7 @@ mod tests {
                         let _ = sock.write_all(&[1u8; 3]).await;
                     }
                     Mode::AlwaysFail => {}
+                    Mode::Coalesced => unreachable!(),
                 }
             }
         });
@@ -187,6 +200,27 @@ mod tests {
             tokio::time::timeout(Duration::from_secs(8), download_task(task.clone(), 1, 4)).await;
         let ok = matches!(&res, Ok(Ok(())));
         assert!(ok, "正常下载应成功完成: {:?}", res);
+
+        let t = task.lock().await;
+        assert_eq!(t.downloaded_bytes, 8);
+        assert!(t.chunks[0].is_finished);
+        drop(t);
+        assert_eq!(std::fs::read(dir.path()).unwrap(), vec![1u8; 8]);
+        server.abort();
+    }
+
+    /// 期望：头部与正文在同一个 TCP 包里一次性送达时，
+    /// BufReader 缓冲区里的正文不应被 into_inner() 丢弃。
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn coalesced_head_and_body_still_completes() {
+        let dir = TempDir::new();
+        let (url, server) = spawn_server(Mode::Coalesced).await;
+        let task = make_task(&dir, &url);
+
+        let res =
+            tokio::time::timeout(Duration::from_secs(8), download_task(task.clone(), 1, 4)).await;
+        let ok = matches!(&res, Ok(Ok(())));
+        assert!(ok, "头部与正文一次性到达时应成功完成: {:?}", res);
 
         let t = task.lock().await;
         assert_eq!(t.downloaded_bytes, 8);

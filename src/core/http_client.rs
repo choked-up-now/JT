@@ -13,7 +13,7 @@ use webpki_roots::TLS_SERVER_ROOTS;
 pub struct HttpResponse {
     pub status: u16,
     pub headers: http::HeaderMap,
-    pub stream: HttpResponseStream,
+    pub stream: tokio::io::BufReader<HttpResponseStream>,
 }
 
 pub enum HttpResponseStream {
@@ -147,6 +147,6 @@ pub async fn request(method: &str, url: &str, range: Option<&str>) -> Result<Htt
     Ok(HttpResponse {
         status: status_code,
         headers,
-        stream: reader.into_inner(),
+        stream: reader,
     })
 }

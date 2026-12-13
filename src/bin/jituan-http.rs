@@ -161,16 +161,15 @@ async fn create_new_task(
         anyhow::bail!("服务器未返回有效文件大小 (HTTP {})", res.status());
     }
 
-    if let Some(dir_path) = file_path.parent() {
-        if let Some(free_space) = sys::get_free_space(dir_path) {
-            if free_space < total_size {
-                anyhow::bail!(
-                    "磁盘空间不足，无法下载。\n需要: {:.2} MB\n剩余: {:.2} MB",
-                    total_size as f64 / 1024.0 / 1024.0,
-                    free_space as f64 / 1024.0 / 1024.0
-                );
-            }
-        }
+    if let Some(dir_path) = file_path.parent()
+        && let Some(free_space) = sys::get_free_space(dir_path)
+        && free_space < total_size
+    {
+        anyhow::bail!(
+            "磁盘空间不足，无法下载。\n需要: {:.2} MB\n剩余: {:.2} MB",
+            total_size as f64 / 1024.0 / 1024.0,
+            free_space as f64 / 1024.0 / 1024.0
+        );
     }
 
     {
