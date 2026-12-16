@@ -12,13 +12,11 @@ env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
 
-# 同一分支新提交到来时取消旧运行，省 minutes
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # ---------- 1. 格式 + Clippy（与本地 1.100.1 同一把尺子） ----------
   lint:
     name: Format & Clippy
     runs-on: windows-latest
@@ -55,7 +53,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-lint-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-
 
       - name: Format
@@ -70,7 +68,6 @@ jobs:
       - name: Clippy (bins, default)
         run: cargo clippy --bins -- -D warnings
 
-  # ---------- 2. 测试矩阵：feature 组合 × 测试目标 ----------
   test:
     name: Test (${{ matrix.features }})
     runs-on: windows-latest
@@ -83,7 +80,7 @@ jobs:
           - cli
           - http
           - http-lite
-          - http,http-lite,cli
+          - full
     steps:
       - uses: actions/checkout@v4
 
@@ -101,32 +98,23 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-${{ matrix.features }}-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-test-${{ matrix.features }}-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-
 
       - name: Build check
         shell: pwsh
         run: |
-          if ('${{ matrix.features }}' -eq '') {
-            cargo check --bin jituan
-          } else {
-            cargo check --features ${{ matrix.features }}
-          }
+          if ('${{ matrix.features }}' -eq '') { cargo check --bin jituan } else { cargo check --features ${{ matrix.features }} }
 
       - name: Unit tests
         shell: pwsh
         run: |
-          if ('${{ matrix.features }}' -eq '') {
-            cargo test --lib
-          } else {
-            cargo test --features ${{ matrix.features }} --lib
-          }
+          if ('${{ matrix.features }}' -eq '') { cargo test --lib } else { cargo test --features ${{ matrix.features }} --lib }
 
       - name: Bin tests
         if: matrix.features == ''
         run: cargo test --bin jituan -- --nocapture
 
-  # ---------- 3. feature 组合编译检查（含 unused_dependencies 观察） ----------
   check:
     name: Check (feature combination)
     runs-on: windows-latest
@@ -150,7 +138,6 @@ jobs:
             if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: $f" -ForegroundColor Red; exit 1 }
           }
 
-  # ---------- 4. 发版路径校验：gnullvm target 能编出 bin ----------
   installer-target:
     name: Installer target (gnullvm)
     runs-on: windows-latest
@@ -175,7 +162,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # ---------- 5. 打 tag 时构建安装包并建 Release ----------
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
@@ -195,7 +181,7 @@ jobs:
 
       - name: Build installer
         shell: pwsh
-        run: .\scripts\build_installer.ps1
+        run: .\build_installer.ps1
 
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
