@@ -50,6 +50,30 @@ cargo build --release --features ftp --bin jituan-ftp
 cargo build --release --features hash --bin jituan-hash
 ```
 
+### Windows 工具链注意事项
+
+工具链由仓库根目录 `rust-toolchain.toml` 统一钉住：msvc 主机 + clippy/rustfmt +
+`x86_64-pc-windows-gnullvm` target + minimal profile。rustup 进入本目录会自动应用，
+无需手动 `rustup override`。
+
+- **`channel` 必须写完整三元组** `stable-x86_64-pc-windows-msvc`。只写 `"stable"`
+  会按 rustup 的 `Default host`（本机为 `x86_64-pc-windows-gnu`）补全成 gnu
+  工具链并自动重装（rustup#4836）。rustup 1.30 起多数子命令已弃用该自动安装
+  行为，写错会直接失败而非默默装好。
+- 升级请用 `rustup update stable-x86_64-pc-windows-msvc`。裸写
+  `rustup toolchain install stable` 会另装一条 gnu 工具链，其 llvm-mingw 在
+  链接 build script 时报 `unable to find library -lgcc_eh / -lgcc`，与本项目
+  代码无关。
+- 发版打包（`build_installer.ps1` 以 `--target x86_64-pc-windows-gnullvm` 编译
+  8 个 bin）依赖 gnullvm target；用 `--profile minimal` 安装时不会自带，需在
+  TOML 的 `targets` 中声明或手动 `rustup target add`。
+- 下载失败/卡住：设 `RUSTUP_DIST_SERVER=https://rsproxy.cn` 与
+  `RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup`（仅当前会话，不写全局）。
+- rustup 更新失败回滚常见 `os error 145`（目录不是空的）。清理时只删
+  `<rustup home>/toolchains/<半损坏工具链>` 与 `downloads/*.partial`，**不要删
+  整个 `.rustup`**。
+- 守门命令一律用 `cargo ...` 不带 `+stable` 前缀，避免误触 gnu 工具链。
+
 ## 开源协议
 本项目采用 [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE) 开源协议。
 这意味着你可以自由修改和分发代码，但如果将其部署为网络服务，或者修改后分发，必须开源你修改后的全部代码，以此杜绝任何未经授权的闭源“换皮”与商业白嫖。

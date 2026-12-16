@@ -1,63 +1,206 @@
 name: CI
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 
-permissions:
-  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+# 同一分支新提交到来时取消旧运行，省 minutes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  check:
+  # ---------- 1. 格式 + Clippy（与本地 1.100.1 同一把尺子） ----------
+  lint:
+    name: Format & Clippy
     runs-on: windows-latest
-    defaults:
-      run:
-        shell: pwsh
-
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Rust Toolchain
+      - name: Install toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          toolchain: stable-x86_64-pc-windows-msvc
+          components: clippy, rustfmt
+          targets: x86_64-pc-windows-gnullvm
 
-      - name: Rust Cache
-        uses: swatinem/rust-cache@v2
+      - name: Toolchain file stays in sync
+        shell: pwsh
+        run: |
+          $t = Get-Content rust-toolchain.toml -Raw
+          foreach ($need in 'stable-x86_64-pc-windows-msvc','clippy','rustfmt','x86_64-pc-windows-gnullvm') {
+            if ($t -notmatch [regex]::Escape($need)) {
+              Write-Host "rust-toolchain.toml 与 CI 不一致，缺少: $need" -ForegroundColor Red
+              exit 1
+            }
+          }
+
+      - name: Show toolchain
+        shell: pwsh
+        run: rustup show; rustc --version; cargo --version
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: ${{ runner.os }}-cargo-
 
       - name: Format
         run: cargo fmt --all -- --check
 
-      - name: Test (default features)
-        run: cargo test --lib
-
-      - name: Test (cli)
-        run: cargo test --features cli --lib
-
-      - name: Test (http)
-        run: cargo test --features http --lib
-
-      - name: Test (http-lite)
-        run: cargo test --features http-lite --lib
-
-      - name: Test (core binary)
-        run: cargo test --bin jituan -- --nocapture
-
-      - name: Clippy (default features)
+      - name: Clippy (lib)
         run: cargo clippy --lib -- -D warnings
-
-      - name: Clippy (cli)
-        run: cargo clippy --features cli --lib -- -D warnings
-
-      - name: Clippy (http)
-        run: cargo clippy --features http --lib -- -D warnings
-
-      - name: Clippy (http-lite)
-        run: cargo clippy --features http-lite --lib -- -D warnings
 
       - name: Clippy (bins, full)
         run: cargo clippy --bins --features full -- -D warnings
 
-      - name: Check (core binary)
-        run: cargo check --bin jituan
+      - name: Clippy (bins, default)
+        run: cargo clippy --bins -- -D warnings
 
-      - name: Check (feature combination)
-        run: cargo check --features http,http-lite,cli
+  # ---------- 2. 测试矩阵：feature 组合 × 测试目标 ----------
+  test:
+    name: Test (${{ matrix.features }})
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        features:
+          - ''
+          - cli
+          - http
+          - http-lite
+          - http,http-lite,cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-x86_64-pc-windows-msvc
+          components: clippy, rustfmt
+          targets: x86_64-pc-windows-gnullvm
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ matrix.features }}-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Build check
+        shell: pwsh
+        run: |
+          if ('${{ matrix.features }}' -eq '') {
+            cargo check --bin jituan
+          } else {
+            cargo check --features ${{ matrix.features }}
+          }
+
+      - name: Unit tests
+        shell: pwsh
+        run: |
+          if ('${{ matrix.features }}' -eq '') {
+            cargo test --lib
+          } else {
+            cargo test --features ${{ matrix.features }} --lib
+          }
+
+      - name: Bin tests
+        if: matrix.features == ''
+        run: cargo test --bin jituan -- --nocapture
+
+  # ---------- 3. feature 组合编译检查（含 unused_dependencies 观察） ----------
+  check:
+    name: Check (feature combination)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-x86_64-pc-windows-msvc
+          components: clippy, rustfmt
+          targets: x86_64-pc-windows-gnullvm
+
+      - name: Check all feature combos
+        shell: pwsh
+        run: |
+          foreach ($f in '', 'cli', 'http', 'http-lite', 'http,http-lite,cli', 'full') {
+            Write-Host "==> cargo check --features $f" -ForegroundColor Cyan
+            if ($f -eq '') { cargo check --bin jituan } else { cargo check --features $f }
+            if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: $f" -ForegroundColor Red; exit 1 }
+          }
+
+  # ---------- 4. 发版路径校验：gnullvm target 能编出 bin ----------
+  installer-target:
+    name: Installer target (gnullvm)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-x86_64-pc-windows-msvc
+          targets: x86_64-pc-windows-gnullvm
+
+      - name: Build bins for gnullvm
+        run: cargo build --bins --features full --target x86_64-pc-windows-gnullvm
+
+      - name: Upload gnullvm bins
+        uses: actions/upload-artifact@v4
+        with:
+          name: bins-gnullvm
+          path: target/x86_64-pc-windows-gnullvm/debug/*.exe
+          if-no-files-found: warn
+          retention-days: 7
+
+  # ---------- 5. 打 tag 时构建安装包并建 Release ----------
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [lint, test, check, installer-target]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-x86_64-pc-windows-msvc
+          targets: x86_64-pc-windows-gnullvm
+
+      - name: Build installer
+        shell: pwsh
+        run: .\scripts\build_installer.ps1
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            target/installer/*.exe
+            target/installer/*.zip
+          generate_release_notes: false
