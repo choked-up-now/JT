@@ -1,4 +1,4 @@
-; Copyright (C) 2026 choked-up-now
+﻿; Copyright (C) 2026 choked-up-now
 ; SPDX-License-Identifier: AGPL-3.0-only
 
 Unicode true
