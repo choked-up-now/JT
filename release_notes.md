@@ -1,6 +1,6 @@
 # 汲湍 (JiTuan) v0.23.0
 
-发布日期：2026-12-17
+发布日期：2026-12-19
 
 ## 行为变更
 
@@ -26,8 +26,8 @@
 
 ## 安装
 
-前往 Releases 页面下载 `JiTuan_v0.23.0_Setup.exe`。安装向导支持中英双语，可按需勾选
-核心、GUI、P2P、FTP、哈希校验、CLI 组件。
+前往 Releases 页面下载 Windows 安装包 `JiTuan_v0.23.0_Setup.exe` 或 Linux 压缩包
+`JiTuan-v0.23.0-Linux-x86_64.tar.gz`。Windows 安装向导支持中英双语，可按需勾选核心、GUI、P2P、FTP、哈希校验、CLI 组件。
 
 ## 已知问题
 
