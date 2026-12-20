@@ -127,7 +127,7 @@ try {
         Copy-Item "$targetDir\jituan-hash.exe" -Destination "$releaseDir\" -Force
 
         Write-Host "`n-> 编译 Linux 全功能版本 (通过 WSL)..." -ForegroundColor Magenta
-        wsl bash -c "export RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu && source ~/.cargo/env && cd /mnt/e/JiTuan/JiTuanWin && cargo build --release --features full"
+        wsl bash -c "source ~/.cargo/env && cd /mnt/e/JiTuan/JiTuanWin && cargo build --release --features full"
         if ($LASTEXITCODE -ne 0) { throw "编译 Linux 版本失败" }
 
         Write-Host "`n[Windows 产物体积 / Windows Artifact Sizes]" -ForegroundColor Cyan
@@ -162,7 +162,7 @@ try {
         Write-Host "[成功/Success] Windows 安装包已生成: $exePath" -ForegroundColor Green
 
         Write-Host "-> 正在打包 Linux 产物..." -ForegroundColor Cyan
-        wsl bash -c "export RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu && source ~/.cargo/env && cd /mnt/e/JiTuan/JiTuanWin/target/release && tar -czvf $linuxTarPathWsl jituan jituan-cli jituan-http jituan-http-lite jituan-p2p jituan-ftp jituan-hash jituan-gui ../../LICENSE ../../NOTICE"
+        wsl bash -c "source ~/.cargo/env && cd /mnt/e/JiTuan/JiTuanWin/target/release && tar -czvf $linuxTarPathWsl jituan jituan-cli jituan-http jituan-http-lite jituan-p2p jituan-ftp jituan-hash jituan-gui ../../LICENSE ../../NOTICE"
         if ($LASTEXITCODE -ne 0) { throw "Linux 打包失败" }
         Write-Host "[成功/Success] Linux 压缩包已生成: $linuxTarPath" -ForegroundColor Green
 

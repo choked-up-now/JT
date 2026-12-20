@@ -34,14 +34,9 @@ jobs:
       - name: Toolchain file stays in sync
         shell: pwsh
         run: |
-          $t = Get-Content rust-toolchain.toml -Raw
-          foreach ($need in 'stable-x86_64-pc-windows-msvc','clippy','rustfmt','x86_64-pc-windows-gnullvm') {
-            if ($t -notmatch [regex]::Escape($need)) {
-              Write-Host "rust-toolchain.toml 与 CI 不一致，缺少: $need" -ForegroundColor Red
-              exit 1
-            }
-          }
-
+          $t = (Get-Content rust-toolchain.toml | Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
+          if ($t -notmatch 'channel\s*=\s*"stable"') { throw "channel 必须是裸 stable" }
+          if ($t -match '-windows-|-apple-|-linux-') { throw "rust-toolchain.toml 不得写死 host 三元组" }
       - name: Show toolchain
         shell: pwsh
         run: rustup show; rustc --version; cargo --version
@@ -161,3 +156,4 @@ jobs:
           path: target/x86_64-pc-windows-gnullvm/debug/*.exe
           if-no-files-found: warn
           retention-days: 7
+

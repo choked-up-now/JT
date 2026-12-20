@@ -1,10 +1,9 @@
-# 工具链钉死：channel 必须写完整三元组。
-# 只写 channel = "stable" 会按 rustup 的 Default host（本机为 gnu）补全成
-# stable-x86_64-pc-windows-gnu，触发自动重装一条 gnu 工具链（rustup#4836；
-# rustup 1.30 起多数子命令已弃用该自动安装行为，写错会直接失败而非默默装好）。
-# CI 的 dtolnay/rust-toolchain@stable 在 windows-latest 上同为 msvc host。
+# channel 必须是裸 "stable"，不得带任何 host/target 三元组。
+# rustup 按各平台自己的 default host 补全：Windows 本机 gnullvm、
+# WSL linux-gnu、macOS apple-darwin。写死三元组会触发
+# "target tuple in channel name"（WSL / macOS backfill 两次回归）。
+# 本机 default host 用 `rustup set default-host x86_64-pc-windows-gnullvm` 钉。
 [toolchain]
-channel = "stable-x86_64-pc-windows-msvc"
+channel = "stable"
 components = ["clippy", "rustfmt"]
-targets = ["x86_64-pc-windows-gnullvm"]
 profile = "minimal"
