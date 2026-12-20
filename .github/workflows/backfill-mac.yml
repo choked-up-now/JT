@@ -20,7 +20,7 @@ jobs:
         env:
           ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
         run: |
-          git clone https://oauth2:${ATOMGIT_TOKEN}@atomgit.com/choked-up-now/JTWin.git repo
+          git clone https://oauth2:${ATOMGIT_TOKEN}@atomgit.com/choked-up-now/JT.git repo
           cd repo
           git fetch --tags
 
@@ -35,7 +35,7 @@ jobs:
           ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
         run: |
           cd repo
-          API_BASE="https://api.atomgit.com/api/v5/repos/choked-up-now/JTWin/releases"
+          API_BASE="https://api.atomgit.com/api/v5/repos/choked-up-now/JT/releases"
           
           echo "正在拉取 AtomGit 的 Release 列表 (强制降序)..."
           RELEASES_JSON=$(curl -s -H "PRIVATE-TOKEN: ${ATOMGIT_TOKEN}" "${API_BASE}?direction=desc" | tr -d '\r')

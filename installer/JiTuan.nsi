@@ -11,7 +11,7 @@ Unicode true
 !define APP_NAME "汲湍 (JiTuan)"
 !define APP_VERSION "0.23.0"
 !define PUBLISHER "choked-up-now"
-!define APP_URL "https://atomgit.com/choked-up-now/JTWin"
+!define APP_URL "https://atomgit.com/choked-up-now/JT"
 !define APP_EXE "jituan.exe"
 
 Name "${APP_NAME}"

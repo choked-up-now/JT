@@ -1,6 +1,6 @@
 # 汲湍 (JiTuan)
 
-[![Version](https://img.shields.io/badge/version-0.23.0-blue.svg)](https://atomgit.com/choked-up-now/JTWin/releases)
+[![Version](https://img.shields.io/badge/version-0.23.0-blue.svg)](https://atomgit.com/choked-up-now/JT/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey.svg)]()
 [![Language](https://img.shields.io/badge/language-Rust-orange.svg)](https://www.rust-lang.org/)
@@ -21,7 +21,7 @@
 
 ## 安装指南
 
-请前往 [Releases](https://atomgit.com/choked-up-now/JTWin/releases) 页面下载最新的安装包（`JiTuan_vX.Y.Z_Setup.exe`）。
+请前往 [Releases](https://atomgit.com/choked-up-now/JT/releases) 页面下载最新的安装包（`JiTuan_vX.Y.Z_Setup.exe`）。
 
 安装向导中提供以下可选组件：
 - **核心 (Core)**：必选。汲湍的调度引擎。

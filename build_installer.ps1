@@ -184,7 +184,7 @@ try {
         if ($LASTEXITCODE -ne 0) { git commit -m "chore: release $tag" } else { Write-Host "[Git] 无变更" }
         git tag -f $tag
 
-        $pushUrl = "https://oauth2:${token}@atomgit.com/choked-up-now/JTWin.git"
+        $pushUrl = "https://oauth2:${token}@atomgit.com/choked-up-now/JT.git"
         git push $pushUrl main -f
         git push $pushUrl $tag -f
         if ($LASTEXITCODE -ne 0) {
@@ -202,7 +202,7 @@ try {
         $headers = @{ "PRIVATE-TOKEN" = $token }
         $apiBase = "https://api.atomgit.com/api/v5"
         $repoOwner = "choked-up-now"
-        $repoName = "JTWin"
+        $repoName = "JT"
         $releaseApiUrl = "${apiBase}/repos/${repoOwner}/${repoName}/releases"
 
         $notesPath = "release_notes.md"
