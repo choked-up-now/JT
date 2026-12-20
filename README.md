@@ -52,27 +52,29 @@ cargo build --release --features hash --bin jituan-hash
 
 ### Windows 工具链注意事项
 
-工具链由仓库根目录 `rust-toolchain.toml` 统一钉住：msvc 主机 + clippy/rustfmt +
-`x86_64-pc-windows-gnullvm` target + minimal profile。rustup 进入本目录会自动应用，
-无需手动 `rustup override`。
+`rust-toolchain.toml` 只声明平台无关的部分：裸 `channel = "stable"`、
+`clippy` / `rustfmt` 组件、`minimal` profile。rustup 按各平台自己的
+Default host 补全，不写死 host 三元组——否则 WSL 的 Linux host 与
+macOS backfill runner 都会报 `target tuple in channel name`。
 
-- **`channel` 必须写完整三元组** `stable-x86_64-pc-windows-msvc`。只写 `"stable"`
-  会按 rustup 的 `Default host`（本机为 `x86_64-pc-windows-gnu`）补全成 gnu
-  工具链并自动重装（rustup#4836）。rustup 1.30 起多数子命令已弃用该自动安装
-  行为，写错会直接失败而非默默装好。
-- 升级请用 `rustup update stable-x86_64-pc-windows-msvc`。裸写
-  `rustup toolchain install stable` 会另装一条 gnu 工具链，其 llvm-mingw 在
-  链接 build script 时报 `unable to find library -lgcc_eh / -lgcc`，与本项目
-  代码无关。
-- 发版打包（`build_installer.ps1` 以 `--target x86_64-pc-windows-gnullvm` 编译
-  8 个 bin）依赖 gnullvm target；用 `--profile minimal` 安装时不会自带，需在
-  TOML 的 `targets` 中声明或手动 `rustup target add`。
-- 下载失败/卡住：设 `RUSTUP_DIST_SERVER=https://rsproxy.cn` 与
-  `RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup`（仅当前会话，不写全局）。
-- rustup 更新失败回滚常见 `os error 145`（目录不是空的）。清理时只删
-  `<rustup home>/toolchains/<半损坏工具链>` 与 `downloads/*.partial`，**不要删
-  整个 `.rustup`**。
-- 守门命令一律用 `cargo ...` 不带 `+stable` 前缀，避免误触 gnu 工具链。
+本机 Windows 用 `rustup set default-host x86_64-pc-windows-gnullvm`
+钉住 host，并给该工具链装 `rust-mingw` 组件；`.cargo/config.toml` 已把
+gnullvm target 的 linker / ar / CC / CXX 指向 `D:\llvm-mingw\bin\clang.exe`
+等，链接走 `lld` 并启用 `+crt-static`，产物无外部运行时。该段含本机绝对
+路径，仅在 Windows 本机有效；CI 上编 gnullvm target 需自备 clang 环境。
+
+CI 的 Windows runner 由 action 显式指定 msvc 工具链（`RUSTUP_TOOLCHAIN`
+优先级高于 toolchain 文件），toolchain 文件不再干预 host 选择。
+
+下载慢或卡住时：rustup 的 `RUSTUP_DIST_SERVER` / `RUSTUP_UPDATE_ROOT`
+已永久指向 rsproxy，crates 索引走用户级 cargo 配置的 `rsproxy-sparse`；
+三者均无需在每次会话中重设。
+
+rustup 更新失败回滚常见 `os error 145`（目录不是空的）。清理时只删
+`<rustup home>/toolchains/<半损坏工具链>` 与 `downloads/*.partial`，
+不要删整个 `.rustup`。
+
+守门命令一律用 `cargo ...`，不带 `+stable` 前缀。
 
 ## 开源协议
 本项目采用 [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE) 开源协议。
