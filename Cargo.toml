@@ -83,7 +83,7 @@ libc = "0.2"
 
 [features]
 default = []
-gui = ["dep:eframe", "dep:rfd", "dep:reqwest", "dep:rustls"]
+gui = ["dep:eframe", "dep:rfd"]
 cli = ["dep:clap"]
 http = ["dep:reqwest", "dep:rustls", "dep:clap"]
 http-lite = ["dep:tokio-rustls", "dep:webpki-roots", "dep:http", "dep:bytes", "dep:url", "dep:clap"]
