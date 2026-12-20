@@ -286,12 +286,6 @@ async fn dispatch(
             };
             let _ = event_tx.send(Event::ActionDone { ok, message });
         }
-        Command::CheckUpdate { .. } => {
-            // 主程序不再负责检查更新，直接忽略
-        }
-        Command::InstallUpdate { .. } => {
-            // 主程序不再负责安装更新，直接忽略
-        }
         Command::Shutdown => {}
     }
     Ok(())

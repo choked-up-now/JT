@@ -22,9 +22,6 @@ pub mod core {
     #[cfg(feature = "http-lite")]
     pub mod engine_lite;
 
-    #[cfg(feature = "gui")]
-    pub mod updater;
-
     #[cfg(feature = "p2p")]
     pub mod torrent;
 

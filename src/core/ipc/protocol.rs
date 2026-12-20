@@ -23,12 +23,6 @@ pub enum Command {
     RunPostAction {
         path: String,
     },
-    CheckUpdate {
-        allow_alpha: bool,
-    },
-    InstallUpdate {
-        url: String,
-    },
     Shutdown,
 }
 
@@ -53,10 +47,6 @@ pub enum Event {
         task_id: String,
         error: String,
     },
-    UpdateCheckResult {
-        available: Option<(String, String)>,
-    },
-    Restarting,
     ActionDone {
         ok: bool,
         message: String,

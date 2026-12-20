@@ -42,7 +42,6 @@ impl I18n {
                 "app.title": "汲湍 (JiTuan)",
                 "app.subtitle": "极致轻量、动态并发的桌面下载器",
                 "btn.settings": "设置",
-                "btn.check_update": "手动检查",
                 "label.download_url": "下载地址",
                 "label.save_to": "保存到",
                 "label.filename": "文件名",
@@ -56,8 +55,6 @@ impl I18n {
                 "status.failed": "❌ 下载失败",
                 "settings.preferences": "下载偏好",
                 "settings.mirror": "启用镜像智能加速",
-                "settings.update_channel": "更新通道",
-                "settings.alpha": "接收预览版 (Alpha/Beta)",
                 "settings.language": "界面语言"
             }"#;
             let _ = fs::write(zh_path, zh_content);
@@ -69,7 +66,6 @@ impl I18n {
                 "app.title": "JiTuan",
                 "app.subtitle": "Ultra-lightweight, dynamic concurrent downloader",
                 "btn.settings": "Settings",
-                "btn.check_update": "Check Update",
                 "label.download_url": "Download URL",
                 "label.save_to": "Save to",
                 "label.filename": "Filename",
@@ -83,8 +79,6 @@ impl I18n {
                 "status.failed": "❌ Download Failed",
                 "settings.preferences": "Preferences",
                 "settings.mirror": "Enable Smart Mirror",
-                "settings.update_channel": "Update Channel",
-                "settings.alpha": "Receive Alpha/Beta",
                 "settings.language": "Interface Language"
             }"#;
             let _ = fs::write(en_path, en_content);

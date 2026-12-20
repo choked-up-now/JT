@@ -6,7 +6,7 @@
 use eframe::egui;
 use jituan_core::core::ipc::client::IpcClient;
 use jituan_core::core::ipc::protocol::{Command, Event, HashStatus};
-use jituan_core::core::{CURRENT_VERSION, i18n::I18n, mirror, settings, sys, task, updater};
+use jituan_core::core::{CURRENT_VERSION, i18n::I18n, mirror, settings, sys, task};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
@@ -39,9 +39,6 @@ enum TaskUiState {
 #[derive(Default)]
 struct SharedState {
     tasks: HashMap<String, TaskView>,
-    update_available: Option<(String, String)>,
-    is_checking_update: bool,
-    restarting: bool,
     fatal: Option<String>,
     action_message: Option<String>,
 }
@@ -55,14 +52,12 @@ struct JituanApp {
     is_editing_mirrors: bool,
     ui_mirrors: Vec<mirror::MirrorConfig>,
     is_settings_open: bool,
-    allow_alpha: bool,
     i18n: I18n,
     custom_font_path: Option<String>,
 
     ipc_write: TcpStream,
     shared: Arc<StdMutex<SharedState>>,
     current_task_id: Option<String>,
-    has_checked_update: bool,
 }
 
 impl JituanApp {
@@ -78,13 +73,11 @@ impl JituanApp {
             is_editing_mirrors: false,
             ui_mirrors: Vec::new(),
             is_settings_open: false,
-            allow_alpha: false,
             i18n,
             custom_font_path: app_settings.custom_font_path,
             ipc_write,
             shared,
             current_task_id: None,
-            has_checked_update: false,
         }
     }
 
@@ -99,44 +92,21 @@ impl JituanApp {
 
 impl eframe::App for JituanApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        let (snapshot, update_opt, restarting, fatal, action_msg) = {
+        let (snapshot, fatal, action_msg) = {
             let s = self.shared.lock().unwrap();
             let snap = self
                 .current_task_id
                 .as_ref()
                 .and_then(|tid| s.tasks.get(tid).cloned());
-            (
-                snap,
-                s.update_available.clone(),
-                s.restarting,
-                s.fatal.clone(),
-                s.action_message.clone(),
-            )
+            (snap, s.fatal.clone(), s.action_message.clone())
         };
 
         let repaint_needed = snapshot
             .as_ref()
             .is_some_and(|t| t.state == TaskUiState::Running);
 
-        if !self.has_checked_update && !restarting && fatal.is_none() {
-            self.has_checked_update = true;
-            let ctx_clone = ctx.clone();
-            let update_state = self.shared.clone();
-            let allow_alpha = self.allow_alpha;
-            std::thread::spawn(move || {
-                let rt = tokio::runtime::Runtime::new().unwrap();
-                rt.block_on(async move {
-                    if let Ok(Some((new_ver, url))) = updater::check_update(allow_alpha).await {
-                        let mut s = update_state.lock().unwrap();
-                        s.update_available = Some((new_ver, url));
-                        ctx_clone.request_repaint();
-                    }
-                });
-            });
-        }
-
         // ================== 设置窗口 ==================
-        if self.is_settings_open && !restarting && fatal.is_none() {
+        if self.is_settings_open && fatal.is_none() {
             let mut open = true;
             egui::Window::new(self.i18n.t("btn.settings").to_string())
                 .open(&mut open)
@@ -166,11 +136,6 @@ impl eframe::App for JituanApp {
                                 .to_string_lossy(),
                         );
                     }
-
-                    ui.add_space(15.0);
-                    ui.heading(self.i18n.t("settings.update_channel"));
-                    ui.separator();
-                    ui.checkbox(&mut self.allow_alpha, self.i18n.t("settings.alpha"));
 
                     ui.add_space(15.0);
                     ui.heading(self.i18n.t("settings.language"));
@@ -224,7 +189,7 @@ impl eframe::App for JituanApp {
         }
 
         // ================== 镜像编辑窗口 ==================
-        if self.is_editing_mirrors && !restarting && fatal.is_none() {
+        if self.is_editing_mirrors && fatal.is_none() {
             let mut open = true;
             egui::Window::new("智能镜像规则管理")
                 .open(&mut open)
@@ -339,43 +304,10 @@ impl eframe::App for JituanApp {
                     }
                     ui.separator();
                     ui.label(egui::RichText::new(format!("v{}", CURRENT_VERSION)).weak());
-                    if ui
-                        .add(
-                            egui::Button::new(self.i18n.t("btn.check_update"))
-                                .min_size(egui::vec2(80.0, 28.0)),
-                        )
-                        .clicked()
-                    {
-                        let ctx_clone = ctx.clone();
-                        let update_state = self.shared.clone();
-                        let allow_alpha = self.allow_alpha;
-                        std::thread::spawn(move || {
-                            let rt = tokio::runtime::Runtime::new().unwrap();
-                            rt.block_on(async move {
-                                if let Ok(Some((new_ver, url))) =
-                                    updater::check_update(allow_alpha).await
-                                {
-                                    let mut s = update_state.lock().unwrap();
-                                    s.update_available = Some((new_ver, url));
-                                }
-                                ctx_clone.request_repaint();
-                            });
-                        });
-                    }
                 });
             });
 
             ui.add_space(10.0);
-
-            if restarting {
-                egui::Frame::group(ui.style())
-                    .fill(egui::Color32::from_rgb(50, 50, 20))
-                    .inner_margin(egui::Margin::same(10.0))
-                    .show(ui, |ui| {
-                        ui.colored_label(egui::Color32::YELLOW, "正在安装更新并重启，请稍候...");
-                    });
-                ui.add_space(10.0);
-            }
 
             if let Some(err) = &fatal {
                 egui::Frame::group(ui.style())
@@ -383,30 +315,6 @@ impl eframe::App for JituanApp {
                     .inner_margin(egui::Margin::same(10.0))
                     .show(ui, |ui| {
                         ui.colored_label(egui::Color32::RED, err.to_string());
-                    });
-                ui.add_space(10.0);
-            }
-
-            if let Some((new_ver, download_url)) = update_opt {
-                egui::Frame::group(ui.style())
-                    .fill(egui::Color32::from_rgb(50, 50, 20))
-                    .inner_margin(egui::Margin::same(10.0))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.colored_label(
-                                egui::Color32::YELLOW,
-                                format!("发现新版本 v{}", new_ver),
-                            );
-                            if ui.button("立即更新并重启").clicked() {
-                                let url = download_url.clone();
-                                std::thread::spawn(move || {
-                                    let rt = tokio::runtime::Runtime::new().unwrap();
-                                    rt.block_on(async move {
-                                        let _ = updater::download_and_install(&url).await;
-                                    });
-                                });
-                            }
-                        });
                     });
                 ui.add_space(10.0);
             }
@@ -509,10 +417,7 @@ impl eframe::App for JituanApp {
                     })
                     .min_size(egui::vec2(120.0, 36.0));
 
-                if ui
-                    .add_enabled(!is_running && !restarting, start_btn)
-                    .clicked()
-                {
+                if ui.add_enabled(!is_running, start_btn).clicked() {
                     let raw_url = self.url.clone();
                     if let Err(e) = task::validate_download_url(&raw_url) {
                         // 修改：改为 task::validate_download_url
@@ -723,14 +628,6 @@ fn apply_event(state: &mut SharedState, ev: Event) -> bool {
             let t = state.tasks.entry(task_id).or_default();
             t.state = TaskUiState::Failed;
             t.error = Some(error);
-        }
-        Event::UpdateCheckResult { available } => {
-            state.update_available = available;
-            state.is_checking_update = false;
-        }
-        Event::Restarting => {
-            state.restarting = true;
-            return true;
         }
         Event::ActionDone { ok, message } => {
             state.action_message =

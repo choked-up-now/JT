@@ -2800,7 +2800,6 @@ dependencies = [
  "reqwest",
  "rfd",
  "rustls",
- "semver",
  "serde",
  "serde_json",
  "suppaftp",
