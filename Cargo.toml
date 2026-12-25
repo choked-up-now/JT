@@ -50,6 +50,10 @@ name = "jituan-cli"
 path = "src/bin/jituan-cli.rs"
 required-features = ["cli"]
 
+[[bin]]
+name = "jituan-update"
+path = "src/bin/jituan-update.rs"
+required-features = ["update"]
 [dependencies]
 anyhow = "1.0.104"
 tokio = { version = "1.53.3", features = ["rt-multi-thread", "net", "io-util", "fs", "time", "macros", "sync", "process"] }
@@ -90,7 +94,8 @@ http-lite = ["dep:tokio-rustls", "dep:webpki-roots", "dep:http", "dep:bytes", "d
 p2p = ["dep:librqbit", "dep:clap"]
 ftp = ["dep:suppaftp", "dep:url", "dep:clap"]
 hash = ["dep:clap"]
-full = ["cli", "gui", "http", "http-lite", "p2p", "ftp", "hash"]
+update = ["dep:reqwest", "dep:rustls"]
+full = ["cli", "gui", "http", "http-lite", "p2p", "ftp", "hash", "update"]
 
 [profile.release]
 lto = "fat"
