@@ -19,8 +19,11 @@ please refer to the Cargo.lock file.
 - reqwest (https://crates.io/crates/reqwest)
   License: MIT OR Apache-2.0
 
-- eframe / egui (https://crates.io/crates/eframe)
+- iced (https://crates.io/crates/iced)
   License: MIT OR Apache-2.0
+
+- Slint (https://crates.io/crates/slint)
+  License: Royalty-free 2.0
 
 - librqbit (https://crates.io/crates/librqbit)
   License: MIT OR Apache-2.0
@@ -30,9 +33,6 @@ please refer to the Cargo.lock file.
 
 - clap (https://crates.io/crates/clap)
   License: MIT OR Apache-2.0
-
-- rfd (https://crates.io/crates/rfd)
-  License: MIT
 
 - opener (https://crates.io/crates/opener)
   License: MIT OR Apache-2.0

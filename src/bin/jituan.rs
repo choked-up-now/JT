@@ -336,18 +336,22 @@ fn exe_dir() -> Result<PathBuf> {
 }
 
 fn launch_gui_plugin() -> Result<()> {
-    let path = exe_dir()?.join(if cfg!(windows) {
-        "jituan-gui.exe"
+    let dir = exe_dir()?;
+    let candidates: [&str; 2] = if cfg!(windows) {
+        ["jituan-gui.exe", "jituan-gui-slint.exe"]
     } else {
-        "jituan-gui"
-    });
-    if !path.exists() {
-        bail!("找不到 GUI 插件 ({})，请重新安装", path.display());
+        ["jituan-gui", "jituan-gui-slint"]
+    };
+    for name in candidates {
+        let path = dir.join(name);
+        if path.exists() {
+            tokio::process::Command::new(path)
+                .spawn()
+                .context("拉起 GUI 插件失败")?;
+            return Ok(());
+        }
     }
-    tokio::process::Command::new(path)
-        .spawn()
-        .context("拉起 GUI 插件失败")?;
-    Ok(())
+    bail!("找不到 GUI 插件 ({})，请重新安装", dir.display());
 }
 
 #[cfg(test)]

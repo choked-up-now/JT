@@ -1,0 +1,59 @@
+// Copyright (C) 2026 choked-up-now
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { Button, LineEdit, VerticalBox, HorizontalBox } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "汲湍 (JiTuan)";
+    width: 640px;
+    height: 420px;
+
+    callback start-download();
+
+    in-out property <string> url;
+    in-out property <string> save-dir;
+    in-out property <string> file-name;
+    in property <string> status;
+    in property <float> progress;
+    in property <string> error;
+
+    VerticalBox {
+        Text {
+            text: "汲湍 (JiTuan)";
+            font-size: 22px;
+        }
+        Text {
+            text: "极致轻量、动态并发的桌面下载器";
+        }
+        LineEdit {
+            placeholder-text: "下载地址";
+            text <=> root.url;
+        }
+        LineEdit {
+            placeholder-text: "保存到";
+            text <=> root.save-dir;
+        }
+        LineEdit {
+            placeholder-text: "文件名";
+            text <=> root.file-name;
+        }
+        HorizontalBox {
+            Button {
+                text: "开始下载";
+                clicked => { root.start-download(); }
+            }
+            Text {
+                text: root.status;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: "进度: " + (root.progress * 100) + "%";
+        }
+        Text {
+            text: root.error;
+            color: #ff6b6b;
+            visible: root.error != "";
+        }
+    }
+}
