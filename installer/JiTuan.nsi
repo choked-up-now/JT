@@ -45,6 +45,9 @@ LangString DESC_SecCore ${LANG_ENGLISH} "Headless core of JiTuan. All features d
 LangString DESC_SecGUI ${LANG_SIMPCHINESE} "轻量级图形界面，通过 IPC 与核心通信。"
 LangString DESC_SecGUI ${LANG_ENGLISH} "Lightweight GUI plugin communicating with the core via IPC."
 
+LangString DESC_SecGUISlint ${LANG_SIMPCHINESE} "基于 Slint 的图形界面，通过 IPC 与核心通信。"
+LangString DESC_SecGUISlint ${LANG_ENGLISH} "Slint-based GUI plugin communicating with the core via IPC."
+
 LangString DESC_SecCLI ${LANG_SIMPCHINESE} "命令行版本，会自动加入系统 PATH。"
 LangString DESC_SecCLI ${LANG_ENGLISH} "Command-line version. Automatically added to system PATH."
 
@@ -79,6 +82,7 @@ LangString MSG_RunApp ${LANG_ENGLISH} "Launch JiTuan"
       DetailPrint "Silent mode: Force closing running JiTuan..."
       ${nsProcess::KillProcess} "${APP_EXE}" $R0
       ${nsProcess::KillProcess} "jituan-gui.exe" $R0
+  ${nsProcess::KillProcess} "jituan-gui-slint.exe" $R0
       ${nsProcess::KillProcess} "jituan-http.exe" $R0
       ${nsProcess::KillProcess} "jituan-http-lite.exe" $R0
       ${nsProcess::KillProcess} "jituan-p2p.exe" $R0
@@ -91,6 +95,7 @@ LangString MSG_RunApp ${LANG_ENGLISH} "Launch JiTuan"
       doStopProcess:
       ${nsProcess::KillProcess} "${APP_EXE}" $R0
       ${nsProcess::KillProcess} "jituan-gui.exe" $R0
+  ${nsProcess::KillProcess} "jituan-gui-slint.exe" $R0
       ${nsProcess::KillProcess} "jituan-http.exe" $R0
       ${nsProcess::KillProcess} "jituan-http-lite.exe" $R0
       ${nsProcess::KillProcess} "jituan-p2p.exe" $R0
@@ -127,6 +132,11 @@ Section "GUI Plugin / 图形界面插件" SecGUI
   File "JiTuan_Release\jituan-gui.exe"
 SectionEnd
 
+Section "GUI Plugin (Slint) / 图形界面插件 (Slint)" SecGUISlint
+  SetOutPath "$INSTDIR"
+  File "JiTuan_Release\jituan-gui-slint.exe"
+SectionEnd
+
 Section "CLI Tool / 命令行版本" SecCLI
   SetOutPath "$INSTDIR"
   File "JiTuan_Release\jituan-cli.exe"
@@ -160,6 +170,7 @@ SectionEnd
 
 Section "Shortcuts / 快捷方式" SecShortcuts
   ${If} ${SectionIsSelected} ${SecGUI}
+  ${OrIf} ${SectionIsSelected} ${SecGUISlint}
     CreateDirectory "$SMPROGRAMS\JiTuan"
     CreateShortCut "$SMPROGRAMS\JiTuan\JiTuan.lnk" "$INSTDIR\${APP_EXE}"
     CreateShortCut "$DESKTOP\JiTuan.lnk" "$INSTDIR\${APP_EXE}"
@@ -169,6 +180,7 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} $(DESC_SecCore)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecGUI} $(DESC_SecGUI)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecGUISlint} $(DESC_SecGUISlint)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCLI} $(DESC_SecCLI)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecHTTP} $(DESC_SecHTTP)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecHTTPLite} $(DESC_SecHTTPLite)
@@ -181,6 +193,7 @@ SectionEnd
 Section "Uninstall"
   ${nsProcess::KillProcess} "${APP_EXE}" $R0
   ${nsProcess::KillProcess} "jituan-gui.exe" $R0
+  ${nsProcess::KillProcess} "jituan-gui-slint.exe" $R0
   ${nsProcess::KillProcess} "jituan-http.exe" $R0
   ${nsProcess::KillProcess} "jituan-http-lite.exe" $R0
   ${nsProcess::KillProcess} "jituan-p2p.exe" $R0
@@ -191,6 +204,7 @@ Section "Uninstall"
 
   Delete "$INSTDIR\jituan.exe"
   Delete "$INSTDIR\jituan-gui.exe"
+  Delete "$INSTDIR\jituan-gui-slint.exe"
   Delete "$INSTDIR\jituan-cli.exe"
   Delete "$INSTDIR\jituan-http.exe"
   Delete "$INSTDIR\jituan-http-lite.exe"

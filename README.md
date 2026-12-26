@@ -25,7 +25,8 @@
 
 安装向导中提供以下可选组件：
 - **核心 (Core)**：必选。汲湍的调度引擎。
-- **图形界面 (GUI Plugin)**：可选。提供用户交互。
+- **图形界面 (GUI Plugin)**：可选，两套实现可分别勾选——`jituan-gui`（iced）与
+  `jituan-gui-slint`（Slint），均通过 IPC 与核心通信。
 - **P2P 插件**：可选。用于下载磁力链接或种子文件。
 - **FTP 插件**：可选。用于下载标准 FTP 或 FTPS 资源。
 - **哈希校验 (Hash Plugin)**：可选。用于下载完成后的文件完整性校验。
@@ -40,6 +41,8 @@
 cargo build --release --bin jituan
 # 2. 编译 GUI 插件
 cargo build --release --features gui --bin jituan-gui
+# 2b. 编译 Slint GUI 插件
+cargo build --release --features gui-slint --bin jituan-gui-slint
 # 3. 编译 CLI 前端
 cargo build --release --features cli --bin jituan-cli
 # 4. 编译 P2P 插件

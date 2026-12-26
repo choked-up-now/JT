@@ -60,6 +60,9 @@ jobs:
       - name: Clippy (bins, full)
         run: cargo clippy --bins --features full -- -D warnings
 
+      - name: Clippy (bins, gui-slint)
+        run: cargo clippy --bins --features gui-slint -- -D warnings
+
       - name: Clippy (bins, default)
         run: cargo clippy --bins -- -D warnings
 
@@ -76,6 +79,7 @@ jobs:
           - http
           - http-lite
           - full
+          - gui-slint
     steps:
       - uses: actions/checkout@v4
 
@@ -127,7 +131,7 @@ jobs:
       - name: Check all feature combos
         shell: pwsh
         run: |
-          foreach ($f in '', 'cli', 'http', 'http-lite', 'http,http-lite,cli', 'full') {
+          foreach ($f in '', 'cli', 'http', 'http-lite', 'http,http-lite,cli', 'full', 'gui-slint') {
             Write-Host "==> cargo check --features $f" -ForegroundColor Cyan
             if ($f -eq '') { cargo check --bin jituan } else { cargo check --features $f }
             if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: $f" -ForegroundColor Red; exit 1 }
@@ -147,7 +151,7 @@ jobs:
           targets: x86_64-pc-windows-gnullvm
 
       - name: Build bins for gnullvm
-        run: cargo build --bins --features full --target x86_64-pc-windows-gnullvm
+        run: cargo build --bins --features full,gui-slint --target x86_64-pc-windows-gnullvm
 
       - name: Upload gnullvm bins
         uses: actions/upload-artifact@v4

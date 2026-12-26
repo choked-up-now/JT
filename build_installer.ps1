@@ -96,6 +96,11 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "编译 Windows GUI 插件失败" }
         Copy-Item "$targetDir\jituan-gui.exe" -Destination "$releaseDir\" -Force
 
+        Write-Host "-> Building Windows Slint GUI plugin..." -ForegroundColor Cyan
+        cargo build --release --target x86_64-pc-windows-gnullvm --features gui-slint --bin jituan-gui-slint
+        if ($LASTEXITCODE -ne 0) { throw "Build Windows Slint GUI failed" }
+        Copy-Item "$targetDir\jituan-gui-slint.exe" -Destination "$releaseDir\" -Force
+
         Write-Host "-> 编译 Windows CLI 前端..." -ForegroundColor Cyan
         cargo build --release --target x86_64-pc-windows-gnullvm --features cli --bin jituan-cli
         if ($LASTEXITCODE -ne 0) { throw "编译 Windows CLI 失败" }
@@ -130,13 +135,17 @@ try {
         wsl bash -c "source ~/.cargo/env && cd /mnt/e/JiTuan/JiTuanWin && cargo build --release --features full"
         if ($LASTEXITCODE -ne 0) { throw "编译 Linux 版本失败" }
 
+        Write-Host "-> 编译 Linux Slint GUI (通过 WSL)..." -ForegroundColor Magenta
+        wsl bash -c "source ~/.cargo/env && cd /mnt/e/JiTuan/JiTuanWin && cargo build --release --features gui-slint --bin jituan-gui-slint"
+        if ($LASTEXITCODE -ne 0) { throw "编译 Linux Slint GUI 失败" }
+
         Write-Host "`n[Windows 产物体积 / Windows Artifact Sizes]" -ForegroundColor Cyan
         Get-ChildItem "$releaseDir\jituan*.exe" |
             Sort-Object Name |
             ForEach-Object { Write-Host ("  {0,-22} {1,8:N2} MB" -f $_.Name, ($_.Length / 1MB)) }
     } else {
         Write-Host "`n[1/5] 跳过编译 / Skipping build" -ForegroundColor Yellow
-        $required = @("jituan.exe", "jituan-gui.exe", "jituan-cli.exe", "jituan-http.exe", "jituan-http-lite.exe", "jituan-p2p.exe", "jituan-ftp.exe", "jituan-hash.exe")
+        $required = @("jituan.exe", "jituan-gui.exe", "jituan-gui-slint.exe", "jituan-cli.exe", "jituan-http.exe", "jituan-http-lite.exe", "jituan-p2p.exe", "jituan-ftp.exe", "jituan-hash.exe")
         foreach ($exe in $required) {
             if (-not (Test-Path "$releaseDir\$exe")) { throw "缺少产物: $releaseDir\$exe" }
         }
@@ -162,7 +171,7 @@ try {
         Write-Host "[成功/Success] Windows 安装包已生成: $exePath" -ForegroundColor Green
 
         Write-Host "-> 正在打包 Linux 产物..." -ForegroundColor Cyan
-        wsl bash -c "source ~/.cargo/env && cd /mnt/e/JiTuan/JiTuanWin/target/release && tar -czvf $linuxTarPathWsl jituan jituan-cli jituan-http jituan-http-lite jituan-p2p jituan-ftp jituan-hash jituan-gui ../../LICENSE ../../NOTICE"
+        wsl bash -c "source ~/.cargo/env && cd /mnt/e/JiTuan/JiTuanWin/target/release && tar -czvf $linuxTarPathWsl jituan jituan-cli jituan-http jituan-http-lite jituan-p2p jituan-ftp jituan-hash jituan-gui jituan-gui-slint ../../LICENSE ../../NOTICE"
         if ($LASTEXITCODE -ne 0) { throw "Linux 打包失败" }
         Write-Host "[成功/Success] Linux 压缩包已生成: $linuxTarPath" -ForegroundColor Green
 

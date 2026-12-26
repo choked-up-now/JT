@@ -12,6 +12,7 @@ echo "========================================="
 
 echo "-> 正在编译所有 Rust 产物..."
 cargo build --release --features full
+cargo build --release --features gui-slint --bin jituan-gui-slint || echo "[警告] Slint GUI 编译失败，跳过。"
 
 APP_NAME="JiTuan.app"
 APP_DIR="target/release/$APP_NAME"
@@ -23,6 +24,7 @@ mkdir -p "$APP_DIR/Contents/Resources"
 
 cp target/release/jituan "$APP_DIR/Contents/MacOS/"
 cp target/release/jituan-gui "$APP_DIR/Contents/MacOS/"
+cp target/release/jituan-gui-slint "$APP_DIR/Contents/MacOS/"
 cp target/release/jituan-http "$APP_DIR/Contents/MacOS/"
 cp target/release/jituan-p2p "$APP_DIR/Contents/MacOS/"
 cp target/release/jituan-ftp "$APP_DIR/Contents/MacOS/"

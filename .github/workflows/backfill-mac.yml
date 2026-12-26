@@ -75,6 +75,13 @@ jobs:
               echo "❌ 编译 $TAG 失败！跳过该版本。"
               continue
             fi
+
+            if grep -q "gui-slint" Cargo.toml; then
+              echo "-> 正在编译 $TAG 的 Slint GUI..."
+              if ! cargo build --release --features gui-slint --bin jituan-gui-slint --config profile.release.lto=false; then
+                echo "⚠️ Slint GUI 编译失败，DMG 将只包含 iced 版。"
+              fi
+            fi
             
             APP_NAME="JiTuan.app"
             APP_DIR="target/release/$APP_NAME"
@@ -82,7 +89,7 @@ jobs:
             mkdir -p "$APP_DIR/Contents/MacOS"
             mkdir -p "$APP_DIR/Contents/Resources"
             
-            for BIN in jituan jituan-gui jituan-http jituan-http-lite jituan-p2p jituan-ftp jituan-hash jituan-cli; do
+            for BIN in jituan jituan-gui jituan-gui-slint jituan-http jituan-http-lite jituan-p2p jituan-ftp jituan-hash jituan-cli; do
               if [ -f "target/release/$BIN" ]; then
                 cp "target/release/$BIN" "$APP_DIR/Contents/MacOS/"
               fi
