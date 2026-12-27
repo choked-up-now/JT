@@ -1,59 +1,248 @@
 // Copyright (C) 2026 choked-up-now
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { Button, LineEdit, VerticalBox, HorizontalBox } from "std-widgets.slint";
+import { Button, LineEdit, CheckBox, ProgressIndicator, TextEdit, VerticalBox, HorizontalBox } from "std-widgets.slint";
 
 export component MainWindow inherits Window {
     title: "汲湍 (JiTuan)";
-    width: 640px;
-    height: 420px;
-
-    callback start-download();
+    width: 760px;
+    height: 600px;
 
     in-out property <string> url;
     in-out property <string> save-dir;
     in-out property <string> file-name;
+    in-out property <string> hash-input;
+    in-out property <bool> use-mirror: true;
+    in-out property <string> font-path;
+    in-out property <string> mirrors-json;
+    in-out property <bool> show-settings;
+    in-out property <bool> show-mirrors;
+
+    in property <string> version;
+    in property <string> subtitle;
+    in property <string> url-label;
+    in property <string> dir-label;
+    in property <string> name-label;
+    in property <string> hash-label;
+    in property <string> start-label;
+    in property <string> folder-label;
+    in property <string> settings-label;
     in property <string> status;
     in property <float> progress;
     in property <string> error;
+    in property <string> notice;
+    in property <string> task-path;
+    in property <string> hash-result;
+    in property <bool> failed;
+    in property <bool> done;
+    in property <string> recent;
+
+    callback start-download();
+    callback url-edited(string);
+    callback open-folder();
+    callback open-settings();
+    callback close-settings();
+    callback open-mirrors();
+    callback close-mirrors();
+    callback save-mirrors();
+    callback save-font();
+    callback open-action-rules();
+    callback set-language(string);
+    callback retry();
+    callback run-post-action();
+    callback clear-error();
 
     VerticalBox {
-        Text {
-            text: "汲湍 (JiTuan)";
-            font-size: 22px;
-        }
-        Text {
-            text: "极致轻量、动态并发的桌面下载器";
-        }
-        LineEdit {
-            placeholder-text: "下载地址";
-            text <=> root.url;
-        }
-        LineEdit {
-            placeholder-text: "保存到";
-            text <=> root.save-dir;
-        }
-        LineEdit {
-            placeholder-text: "文件名";
-            text <=> root.file-name;
-        }
         HorizontalBox {
-            Button {
-                text: "开始下载";
-                clicked => { root.start-download(); }
+            Text {
+                text: "汲湍 (JiTuan)";
+                font-size: 20px;
             }
             Text {
-                text: root.status;
+                text: root.subtitle;
+                font-size: 12px;
                 vertical-alignment: center;
             }
+            Text {
+                text: "v" + root.version;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+            Button {
+                text: root.settings-label;
+                clicked => { root.open-settings(); }
+            }
         }
+
         Text {
-            text: "进度: " + (root.progress * 100) + "%";
-        }
-        Text {
-            text: root.error;
-            color: #ff6b6b;
+            text: "❌ " + root.error;
+            color: #eb5f5f;
             visible: root.error != "";
+            wrap: word-wrap;
+        }
+        Text {
+            text: "ℹ " + root.notice;
+            visible: root.notice != "";
+            wrap: word-wrap;
+        }
+
+        if !root.show-settings && !root.show-mirrors : VerticalBox {
+            HorizontalBox {
+                Text {
+                    text: root.url-label;
+                    width: 90px;
+                    vertical-alignment: center;
+                }
+                LineEdit {
+                    placeholder-text: "HTTP / Magnet / FTP";
+                    text <=> root.url;
+                    edited(v) => { root.url-edited(v); }
+                }
+            }
+            HorizontalBox {
+                Text {
+                    text: root.dir-label;
+                    width: 90px;
+                    vertical-alignment: center;
+                }
+                LineEdit {
+                    placeholder-text: "保存目录";
+                    text <=> root.save-dir;
+                }
+                Button {
+                    text: root.folder-label;
+                    clicked => { root.open-folder(); }
+                }
+            }
+            HorizontalBox {
+                Text {
+                    text: root.name-label;
+                    width: 90px;
+                    vertical-alignment: center;
+                }
+                LineEdit {
+                    placeholder-text: "留空则从下载地址自动推导";
+                    text <=> root.file-name;
+                }
+            }
+            HorizontalBox {
+                Text {
+                    text: root.hash-label;
+                    width: 90px;
+                    vertical-alignment: center;
+                }
+                LineEdit {
+                    placeholder-text: "可选：MD5 / SHA-1 / SHA-256";
+                    text <=> root.hash-input;
+                }
+            }
+            HorizontalBox {
+                Button {
+                    text: root.start-label;
+                    clicked => { root.start-download(); }
+                }
+                Button {
+                    text: root.folder-label;
+                    clicked => { root.open-folder(); }
+                }
+                Button {
+                    text: "清空错误";
+                    clicked => { root.clear-error(); }
+                }
+            }
+            ProgressIndicator {
+                progress: root.progress;
+            }
+            Text {
+                text: "进度: " + (root.progress * 100) + "%   " + root.status;
+            }
+            Text {
+                text: root.task-path;
+                visible: root.task-path != "";
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.hash-result;
+                visible: root.hash-result != "";
+                wrap: word-wrap;
+            }
+            HorizontalBox {
+                Button {
+                    text: "重试";
+                    visible: root.failed;
+                    clicked => { root.retry(); }
+                }
+                Button {
+                    text: "智能执行";
+                    visible: root.done && root.task-path != "";
+                    clicked => { root.run-post-action(); }
+                }
+            }
+            Text {
+                text: "最近任务";
+                font-size: 14px;
+            }
+            Text {
+                text: root.recent;
+                wrap: word-wrap;
+            }
+        }
+
+        if root.show-settings && !root.show-mirrors : VerticalBox {
+            Text { text: "下载偏好"; font-size: 18px; }
+            CheckBox {
+                text: "启用镜像智能加速";
+                checked <=> root.use-mirror;
+            }
+            HorizontalBox {
+                Button {
+                    text: "管理镜像规则";
+                    clicked => { root.open-mirrors(); }
+                }
+                Button {
+                    text: "管理自动化规则";
+                    clicked => { root.open-action-rules(); }
+                }
+            }
+            Text { text: "界面语言"; font-size: 16px; }
+            HorizontalBox {
+                Button { text: "中文"; clicked => { root.set-language("zh-CN"); } }
+                Button { text: "English"; clicked => { root.set-language("en-US"); } }
+            }
+            Text { text: "字体设置 (Font)"; font-size: 16px; }
+            HorizontalBox {
+                LineEdit {
+                    placeholder-text: "自定义字体路径 (TTF/TTC/OTF)";
+                    text <=> root.font-path;
+                }
+                Button {
+                    text: "保存字体";
+                    clicked => { root.save-font(); }
+                }
+            }
+            Button {
+                text: "返回";
+                clicked => { root.close-settings(); }
+            }
+        }
+
+        if root.show-mirrors : VerticalBox {
+            Text { text: "智能镜像规则管理"; font-size: 18px; }
+            Text { text: "直接编辑 JSON 规则，保存后立即生效；不固定位置用星号 * 占位"; }
+            TextEdit {
+                text <=> root.mirrors-json;
+                wrap: word-wrap;
+            }
+            HorizontalBox {
+                Button {
+                    text: "保存并生效";
+                    clicked => { root.save-mirrors(); }
+                }
+                Button {
+                    text: "返回";
+                    clicked => { root.close-mirrors(); }
+                }
+            }
         }
     }
 }
