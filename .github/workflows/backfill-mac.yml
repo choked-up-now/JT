@@ -11,6 +11,10 @@ permissions:
 env:
   RUSTUP_TOOLCHAIN: stable
 
+concurrency:
+  group: backfill-mac
+  cancel-in-progress: false
+
 jobs:
   backfill:
     runs-on: macos-latest
